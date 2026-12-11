@@ -1,2 +1,2 @@
-streamlit
-opeanai
+streamlit==1.31.1
+opeanai==1.12.0
