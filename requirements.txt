@@ -1,2 +1,2 @@
-streamlit
-opeanai
+streamlit==1.32.0
+openai==1.13.3
