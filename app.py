@@ -16,7 +16,7 @@ client = OpenAI(
 )
 
 # သုံးမယ့် AI မော်ဒယ်
-MODEL_NAME = "google/gemini-2.5-flash-lite" 
+MODEL_NAME = "deepseek/deepseek-chat-v3-0324:free" 
 
 # ==========================================
 # SYSTEM PROMPT 1: သတင်း/စာသား ခွဲခြမ်းစိတ်ဖြာရန်
