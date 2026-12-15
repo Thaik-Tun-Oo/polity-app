@@ -16,7 +16,7 @@ client = OpenAI(
 )
 
 # သုံးမယ့် AI မော်ဒယ်
-MODEL_NAME = "google/gemini-2.5-flash" 
+MODEL_NAME = "google/gemini-3.5-flash" 
 
 # ==========================================
 # SYSTEM PROMPT 1: သတင်း/စာသား ခွဲခြမ်းစိတ်ဖြာရန်
