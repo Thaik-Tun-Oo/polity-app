@@ -16,7 +16,7 @@ client = OpenAI(
 )
 
 # သုံးမယ့် AI မော်ဒယ်
-MODEL_NAME = "deepseek/deepseek-chat-v3-0324:free" 
+MODEL_NAME = "deepseek/deepseek-r1:free" 
 
 # ==========================================
 # SYSTEM PROMPT 1: သတင်း/စာသား ခွဲခြမ်းစိတ်ဖြာရန်
