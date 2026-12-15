@@ -16,7 +16,7 @@ client = OpenAI(
 )
 
 # သုံးမယ့် AI မော်ဒယ်
-MODEL_NAME = "deepseek/deepseek-r1:free" 
+MODEL_NAME = "qwen/qwen-2.5-72b-instruct:free" 
 
 # ==========================================
 # SYSTEM PROMPT 1: သတင်း/စာသား ခွဲခြမ်းစိတ်ဖြာရန်
