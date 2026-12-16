@@ -154,34 +154,34 @@ if st.button("ခွဲခြမ်းစိတ်ဖြာမည် (Analyze)",
         if url_input and url_input.startswith("http"):
             with st.spinner("Web Link မှ သတင်းစာသားများကို ဆွဲထုတ်နေပါတယ်..."):
                 extracted = extract_article_text(url_input)
-                    if extracted.startswith("ERROR:"):
-                        st.error(f"Link မှ စာသားဆွဲထုတ်၍ မရပါ - {extracted}")
-                        final_text = ""
-                    else:
-                        final_text = extracted
-                        with st.expander("ဆွဲထုတ်ရရှိသော သတင်းစာသား (Preview)"):
-                            st.write(final_text[:1500] + ("..." if len(final_text) > 1500 else ""))
-                else:
-                    st.warning("ကျေးဇူးပြုပြီး http:// သို့မဟုတ် https:// ဖြင့် စသော မှန်ကန်သည့် Link တစ်ခု ထည့်ပါ။")
+            if extracted.startswith("ERROR:"):
+                st.error(f"Link မှ စာသားဆွဲထုတ်၍ မရပါ - {extracted}")
+                final_text = ""
+            else:
+                final_text = extracted
+                with st.expander("ဆွဲထုတ်ရရှိသော သတင်းစာသား (Preview)"):
+                    st.write(final_text[:1500] + ("..." if len(final_text) > 1500 else ""))
+        else:
+            st.warning("ကျေးဇူးပြုပြီး http:// သို့မဟုတ် https:// ဖြင့် စသော မှန်ကန်သည့် Link တစ်ခု ထည့်ပါ။")
 
-            if final_text:
-                with st.spinner("Polity က ခွဲခြမ်းစိတ်ဖြာနေပါတယ်..."):
-                    try:
-                        response = client.chat.completions.create(
-                            model=MODEL_NAME,
-                            temperature=0.3,
-                            messages=[
-                                {"role": "system", "content": system_instruction_text},
-                                {"role": "user", "content": final_text}
-                            ]
-                        )
-                        st.success("ခွဲခြမ်းစိတ်ဖြာမှု ပြီးစီးပါပြီ!")
-                        st.markdown(response.choices[0].message.content)
-                        st.divider()
-                    except Exception as e:
-                        st.error(f"အမှားအယွင်း ဖြစ်ပွားပါတယ်: {e}")
-            elif input_mode == "စာသားတိုက်ရိုက် ထည့်ရန်":
-                st.warning("ကျေးဇူးပြုပြီး စာသားတစ်ခုခု အရင် ထည့်ပေးပါ။")
+    if final_text:
+        with st.spinner("Polity က ခွဲခြမ်းစိတ်ဖြာနေပါတယ်..."):
+            try:
+                response = client.chat.completions.create(
+                    model=MODEL_NAME,
+                    temperature=0.3,
+                    messages=[
+                        {"role": "system", "content": system_instruction_text},
+                        {"role": "user", "content": final_text}
+                    ]
+                )
+                st.success("ခွဲခြမ်းစိတ်ဖြာမှု ပြီးစီးပါပြီ!")
+                st.markdown(response.choices[0].message.content)
+                st.divider()
+            except Exception as e:
+                st.error(f"အမှားအယွင်း ဖြစ်ပွားပါတယ်: {e}")
+    elif input_mode == "စာသားတိုက်ရိုက် ထည့်ရန်":
+        st.warning("ကျေးဇူးပြုပြီး စာသားတစ်ခုခု အရင် ထည့်ပေးပါ။")
 
 st.divider()
 
