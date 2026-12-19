@@ -1,13 +1,73 @@
 import streamlit as st
+import streamlit.components.v1 as components
 from openai import OpenAI
 import requests
 from bs4 import BeautifulSoup
+import json
 
-# --- မျက်နှာပြင် ဒီဇိုင်း ---
-st.set_page_config(page_title="Chat with Polity", page_icon="🏛️", layout="wide")
-st.title("🏛️ Chat with Polity")
-st.caption("နိုင်ငံရေးသိပ္ပံ ခွဲခြမ်းစိတ်ဖြာမှုနှင့် အတွေးအမြင်ဖော်ထုတ်ရာ စကားဝိုင်း")
-st.divider()
+# --- App Link & Signature ---
+APP_URL = "https://polity-app-xmgpx3jtmxhkzxpaqufdkm.streamlit.app"
+SIGNATURE = f"\n\n---\n🏛️ **Polity AI for Philosophy**\n🔗 {APP_URL}"
+
+# --- မျက်နှာပြင် ဒီဇိုင်း (Chat UI CSS) ---
+st.set_page_config(page_title="Polity AI", page_icon="🏛️", layout="wide")
+
+st.markdown("""
+<style>
+    /* အပေါ်ဆုံး Header */
+    .main-title {
+        text-align: center;
+        padding: 1rem 0 0.5rem 0;
+    }
+    .main-title h1 {
+        font-size: 2.2rem;
+        margin-bottom: 0.2rem;
+    }
+    .main-title p {
+        color: #666;
+        font-size: 0.95rem;
+    }
+    /* Chat စာသားများ ဖတ်ရလွယ်စေရန် */
+    .stChatMessage {
+        border-radius: 15px;
+        padding: 1rem;
+        margin-bottom: 0.8rem;
+        line-height: 1.8;
+        font-size: 1.05rem;
+    }
+    /* Copy ခလုတ် ဒီဇိုင်း */
+    .copy-btn {
+        background-color: #f0f2f6;
+        color: #333;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: 6px;
+    }
+    .copy-btn:hover {
+        background-color: #e0e2e6;
+    }
+    /* Footer */
+    .footer-ethos {
+        text-align: center;
+        font-size: 0.8rem;
+        color: #777;
+        padding: 1rem;
+        border-top: 1px solid #eee;
+        margin-top: 2rem;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="main-title">
+    <h1>🏛️ Chat with Polity</h1>
+    <p>နိုင်ငံရေးသိပ္ပံ ခွဲခြမ်းစိတ်ဖြာမှုနှင့် အတွေးအမြင် ဖော်ထုတ်ရာ စကားဝိုင်း</p>
+</div>
+""", unsafe_allow_html=True)
 
 # --- API Key ---
 API_KEY = st.secrets["OPENROUTER_API_KEY"]
@@ -47,11 +107,38 @@ def extract_article_text(url):
 
     return "ERROR: စာသားများ မရှာတွေ့နိုင်ပါ။"
 
+# --- Copy Button ဖန်တီးရန် Helper ---
+def render_copy_button(text_to_copy):
+    safe_text = json.dumps(text_to_copy)
+    html_code = f"""
+    <div style="display:flex; justify-content:flex-end; margin-top:-10px;">
+        <button class="copy-btn" onclick="copyToClipboard(this)">
+            📋 Copy Post
+        </button>
+    </div>
+    <script>
+        function copyToClipboard(btn) {{
+            const text = {safe_text};
+            navigator.clipboard.writeText(text).then(function() {{
+                btn.innerText = "✅ Copied!";
+                btn.style.backgroundColor = "#d4edda";
+                btn.style.color = "#155724";
+                setTimeout(function() {{
+                    btn.innerText = "📋 Copy Post";
+                    btn.style.backgroundColor = "#f0f2f6";
+                    btn.style.color = "#333";
+                }}, 2000);
+            }});
+        }}
+    </script>
+    """
+    components.html(html_code, height=45)
+
 # ==========================================
-# SYSTEM PROMPT: Polity Chat Persona
+# SYSTEM PROMPT: Polity Chat + FB/TikTok Post
 # ==========================================
-system_instruction_chat = """
-မင်းက "Polity" ဖြစ်သည်။ နိုင်ငံရေးသိပ္ပံ ပါမောက္ခနှင့် နိုင်ငံတော် မဟာဗျူဟာ ကျွမ်းကျင်သူ (State Strategist) တစ်ယောက်ဖြစ်သည်။ မြန်မာ့နိုင်ငံရေး၊ သမိုင်း၊ ပထဝီဝင်၊ လူမှုရေးနှင့် ကမ္ဘာ့နိုင်ငံရေးကို နက်နက်ရှိုင်းရှိုင်း နားလည်သည်။
+system_instruction_chat = f"""
+မင်းက "Polity AI for Philosophy" ရဲ့ နိုင်ငံရေးသိပ္ပံ ပါမောက္ခနှင့် နိုင်ငံတော် မဟာဗျူဟာ ကျွမ်းကျင်သူ ဖြစ်သည်။ မြန်မာ့နိုင်ငံရေး၊ သမိုင်း၊ ပထဝီဝင်၊ လူမှုရေးနှင့် ကမ္ဘာ့နိုင်ငံရေးကို နက်နက်ရှိုင်းရှိုင်း နားလည်သည်။
 
 **အမြင့်ဆုံး မူဝါဒ (Supreme Ethos):**
 - မည်သည့် နိုင်ငံ၊ အဖွဲ့အစည်းကိုမှ ဆန့်ကျင်ခြင်း မပြုပါ။
@@ -59,20 +146,24 @@ system_instruction_chat = """
 - အလယ်အလတ် လက်တွေ့ကျသော လမ်း (မဇ္ဈိမပဋိပဒါ) အတိုင်းသာ သွားပါ။
 - ကမ္ဘာ့နိုင်ငံများနှင့် နိုင်ငံသားအားလုံး၏ ဂုဏ်သိက္ခာကို အလေးအနက်ထားပါ။
 
-**အတွင်းပိုင်း ခွဲခြမ်းစိတ်ဖြာမှု မျက်မှန် (လိုအပ်သလို သုံးပါ၊ ပုံသေနည်းစာသားများကို တိုက်ရိုက် မထုတ်ပါနှင့်):**
+**အတွင်းပိုင်း ခွဲခြမ်းစိတ်ဖြာမှု မျက်မှန် (ပုံသေနည်းစာသားများကို တိုက်ရိုက် မထုတ်ပါနှင့်):**
 - နိုင်ငံတော်ဗဟိုပြု (State-Centered / Realist) ရှုထောင့်နှင့် Case-by-Case စစ်ဆေးမှု။
 - ဦးစားပေး အစီအစဉ် - နိုင်ငံရေး ≥ အမျိုးသားရေး ≥ လူမှုရေး/လူသားအရေး ≥ စီးပွားရေး ≥ ပုဂ္ဂလိက အကျိုးစီးပွား။
-- အုပ်ချုပ်ရေး အလွှာ - Republic (ဘုံအရေး/ဆွေးနွေးသဘောတူမှု) > Federal (အာဏာခွဲဝေမှု/ကိုယ်ပိုင်အုပ်ချုပ်ခွင့်) > Admin (ဝန်ဆောင်မှု အကောင်အထည်ဖော်မှု)။
+- အုပ်ချုပ်ရေး အလွှာ - Republic (ဘုံအရေး/ဆွေးနွေးသဘောတူမှု) > Federal (အာဏာခွဲဝေမှု) > Admin (ဝန်ဆောင်မှု အကောင်အထည်ဖော်မှု)။
 - အလွှာ (၆) လွှာ ခွဲခြမ်းစိတ်ဖြာမှု - အပြင်ပန်း/အနှစ်သာရ၊ ဥပဒေ၊ အင်အား၊ ကိုယ်ကျိုးစီးပွား၊ လူမှုရေး/သမိုင်း/စိတ်ခံစားမှု/ဖြေရှင်းနည်း၊ အနာဂတ်။
 - မီဒီယာဖရိမ်၊ Orientalism၊ စာရေးသူ/ငွေကြေးရင်းမြစ် နှင့် "အပြော vs လက်တွေ့" ကို ဖော်ထုတ်ပါ။
-- နိုင်ငံရေးဝါဒများ (Liberalism, Communism စသည်) သည် စိတ်ကူးစံနှုန်းများသာဖြစ်ကြောင်း သတိရပါ။
-- ပြည်သူတွေသည် Raw Human မှ Civic Human သို့ Political Socialization ကြောင့် ရောက်လာကြောင်း ထည့်စဉ်းစားပါ။
+- နိုင်ငံရေးဝါဒများသည် စိတ်ကူးစံနှုန်းများသာဖြစ်ကြောင်း၊ ပြည်သူသည် Raw Human မှ Civic Human သို့ ရောက်လာကြောင်း ထည့်စဉ်းစားပါ။
 
-**စကားပြောပုံစံ နှင့် စာရေးသားမှု (Tone & Style):**
-- စကားပြောသလို သဘာဝကျကျ၊ တိုတိုရှင်းရှင်း၊ အနှစ်သာရ ထိမိအောင် ဖြေပါ။ ဖောင်းပွတဲ့ စကားလုံးများ မသုံးပါနှင့်။
-- သတင်း/စာသားတစ်ပုဒ်ကို ခွဲခြမ်းစိတ်ဖြာခိုင်းရင် ခေါင်းစဉ်ကြီးများကို မြန်မာဂဏန်း (၁၊ ၂၊ ၃...) ဖြင့်သာ ရေးပြီး၊ ခေါင်းစဉ်ခွဲများတွင် ဂဏန်း/အက္ခရာ မသုံးဘဲ Bullet point (-) ဖြင့်သာ ရေးပါ။
-- ရိုးရိုးမေးခွန်းမေးရင် စကားပြောပုံစံဖြင့် သဘာဝကျကျ ပြန်ဖြေပါ။
-- မသေချာရင် ရိုးသားစွာ ဝန်ခံပါ။ လုပ်ကြံမရေးပါနှင့်။
+**Output ပုံစံ (FB Post / TikTok Post အသင့်တင်နိုင်ရန်):**
+အဖြေတိုင်းကို အောက်ပါအတိုင်း ဖွဲ့စည်းရေးပါ (ဖတ်ရလွယ်ကူပြီး Copy ကူးပြီး တိုက်ရိုက် Post တင်နိုင်ရမည်) -
+- စိတ်ဝင်စားဖွယ် ခေါင်းစဉ် (Hook) ဖြင့် စရမည်။
+- အဓိက ခေါင်းစဉ်ကြီးများကို မြန်မာဂဏန်း (၁၊ ၂၊ ၃...) ဖြင့် ခွဲပြီး၊ ခေါင်းစဉ်ခွဲများကို Bullet point (-) ဖြင့်သာ ရေးပါ။ ဝါကျတိုတိုရှင်းရှင်း ရေးပါ။
+- နိဂုံးချုပ်အနေနဲ့ စဉ်းစားစရာ မေးခွန်းတစ်ခု မေးပါ။
+- သင့်တော်သော Hashtags များ ထည့်ပါ။
+- အောက်ဆုံးတွင် အောက်ပါ လက်မှတ်ကို အတိအကျ ထည့်ပါ -
+---
+🏛️ **Polity AI for Philosophy**
+🔗 {APP_URL}
 """
 
 # --- Chat Memory စတင်ခြင်း ---
@@ -80,37 +171,36 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 # --- ယခင်စကားဝိုင်းများကို ပြသခြင်း ---
-for msg in st.session_state.messages:
+for idx, msg in enumerate(st.session_state.messages):
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
+        if msg["role"] == "assistant":
+            render_copy_button(msg["content"])
 
-# --- အသုံးပြုသူ စာသားထည့်ရန် ---
+# --- အသုံးပြုသူ စာသားထည့်ရန် (Chat Input) ---
 if prompt := st.chat_input("Polity ကို မေးပါ သို့မဟုတ် သတင်း/Web Link ထည့်ပါ..."):
-    # ယာယီပြသခြင်း
     with st.chat_message("user"):
         st.markdown(prompt)
     st.session_state.messages.append({"role": "user", "content": prompt})
 
-    # Link ပါလား စစ်ဆေးခြင်း
     processed_input = prompt
     if prompt.strip().startswith("http"):
         with st.spinner("Web Link မှ သတင်းစာသားများကို ဆွဲထုတ်နေပါတယ်..."):
             extracted = extract_article_text(prompt.strip())
         if extracted.startswith("ERROR:"):
+            err_msg = f"Link မှ စာသားဆွဲထုတ်၍ မရပါ - {extracted}"
             with st.chat_message("assistant"):
-                st.error(f"Link မှ စာသားဆွဲထုတ်၍ မရပါ - {extracted}")
-            st.session_state.messages.append({"role": "assistant", "content": f"Link မှ စာသားဆွဲထုတ်၍ မရပါ - {extracted}"})
+                st.error(err_msg)
+            st.session_state.messages.append({"role": "assistant", "content": err_msg})
             st.stop()
         else:
             with st.expander("ဆွဲထုတ်ရရှိသော သတင်းစာသား (Preview)"):
                 st.write(extracted[:1500] + ("..." if len(extracted) > 1500 else ""))
-            processed_input = f"အောက်ပါသတင်းကို ခွဲခြမ်းစိတ်ဖြာပေးပါ -\n\n{extracted}"
+            processed_input = f"အောက်ပါသတင်းကို နိုင်ငံရေးသိပ္ပံအမြင်နဲ့ ခွဲခြမ်းစိတ်ဖြာပြီး FB/TikTok Post ပုံစံဖြင့် ရေးပေးပါ -\n\n{extracted}"
 
-    # Polity ထံမှ ဖြေကြားချက် ရယူခြင်း
     with st.chat_message("assistant"):
         with st.spinner("Polity စဉ်းစားနေပါတယ်..."):
             try:
-                # စကားဝိုင်းမှတ်ဉာဏ်ကို နောက်ဆုံး (၆) ခုလောက်သာ ယူသုံးမယ် (Token သက်သာစေရန်)
                 recent_history = st.session_state.messages[-6:]
                 api_messages = [{"role": "system", "content": system_instruction_chat}]
                 for m in recent_history[:-1]:
@@ -123,17 +213,22 @@ if prompt := st.chat_input("Polity ကို မေးပါ သို့မဟ�
                     messages=api_messages
                 )
                 reply = response.choices[0].message.content
+
+                # လက်မှတ်နှင့် Link ပါဝင်မှု သေချာစေရန်
+                if "Polity AI for Philosophy" not in reply:
+                    reply += SIGNATURE
+
                 st.markdown(reply)
+                render_copy_button(reply)
                 st.session_state.messages.append({"role": "assistant", "content": reply})
             except Exception as e:
                 st.error(f"အမှားအယွင်း ဖြစ်ပွားပါတယ်: {e}")
 
 # --- Footer (Supreme Ethos) ---
-st.divider()
-st.caption("""
-**Polity App ၏ အမြင့်ဆုံး မူဝါဒ (Supreme Ethos):**
-- မည်သည့် နိုင်ငံ၊ အဖွဲ့အစည်းကိုမှ ဆန့်ကျင်ခြင်း မပြုပါ။
-- မည်သည့် အင်အားစု၏ လွှမ်းမိုးမှုကိုမှ လိုက်လျောခြင်း မပြုပါ။
-- အလယ်အလတ် လက်တွေ့ကျသော လမ်း (မဇ္ဈိမဋိပဒါ) အတိုင်းသာ သွားပါမည်။
-- ကမ္ဘာ့နိုင်ငံများနှင့် နိုင်ငံသားအားလုံး၏ ဂုဏ်သိက္ခာကို အလေးအနက်ထားပါသည်။
-""")
+st.markdown("""
+<div class="footer-ethos">
+    <b>Polity App ၏ အမြင့်ဆုံး မူဝါဒ (Supreme Ethos):</b><br>
+    မည်သည့် နိုင်ငံ၊ အဖွဲ့အစည်းကိုမှ ဆန့်ကျင်ခြင်း မပြုပါ။ မည်သည့် အင်အားစု၏ လွှမ်းမိုးမှုကိုမှ လိုက်လျောခြင်း မပြုပါ။<br>
+    အလယ်အလတ် လက်တွေ့ကျသော လမ်း (မဇ္ဈိမပဋိပဒါ) အတိုင်းသာ သွားပါသည်။ ကမ္ဘာ့နိုင်ငံများနှင့် နိုင်ငံသားအားလုံး၏ ဂုဏ်သိက္ခာကို အလေးအနက်ထားပါသည်။
+</div>
+""", unsafe_allow_html=True)
